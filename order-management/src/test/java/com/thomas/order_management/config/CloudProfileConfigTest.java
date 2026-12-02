@@ -19,8 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Das Backend wird per Ping wach gehalten. Die Neon-Datenbank muss trotzdem einschlafen können,
- * sonst sind die freien Rechenstunden vor Monatsende verbraucht. Das Profil "test" liegt über "cloud"
+ * Solange das Backend läuft, ruft Render laufend den Health-Check auf. Die Neon-Datenbank muss trotzdem
+ * einschlafen können, sonst sind die freien Rechenstunden vor Monatsende verbraucht. Das Profil "test" liegt über "cloud"
  * und ersetzt nur die Datenbank durch H2.
  */
 @SpringBootTest
