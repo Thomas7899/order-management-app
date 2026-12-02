@@ -10,8 +10,8 @@ Jeder Push bzw. Merge auf `main` wird automatisch deployt – aber nur, wenn vor
 
 Alle drei Dienste sind im kostenlosen Plan. Dabei gilt:
 
-- Das Backend schläft nach 15 Minuten ohne Anfragen ein. Der erste Aufruf danach weckt es auf und braucht ein bis zwei Minuten. Damit das im Alltag nicht passiert, hält ein Ping es wach (siehe [Wachhalten](#wachhalten-keep-alive)).
-- Render erlaubt 750 Instanzstunden pro Monat und Workspace. Das reicht für genau einen dauerhaft laufenden Free-Dienst.
+- Das Backend schläft nach 15 Minuten ohne eingehende Anfrage ein. Der erste Aufruf danach weckt es auf: Render braucht dafür nach eigener Angabe rund eine Minute, dazu kommt der Start der Anwendung auf 0,1 CPU (siehe [Einschlafen und Kaltstart](#einschlafen-und-kaltstart)).
+- Render erlaubt 750 Instanzstunden pro Monat und Workspace. Eine eingeschlafene Instanz verbraucht keine.
 - Die Datenbank schläft nach 5 Minuten ohne Abfrage ein und wacht beim nächsten Verbindungsaufbau in unter einer Sekunde wieder auf.
 - Neon erlaubt im Free-Plan 1 GB Speicher und 100 CU-Stunden Rechenzeit pro Monat. Eine dauerhaft wache Datenbank würde rund 186 CU-Stunden verbrauchen, sie muss also einschlafen können.
 
@@ -21,7 +21,7 @@ Alle drei Dienste sind im kostenlosen Plan. Dabei gilt:
 
 Der Workflow `.github/workflows/ci.yml` läuft bei jedem Push auf `main`:
 
-1. `backend` und `frontend`: Tests und Produktions-Build
+1. `backend` und `frontend`: Tests und Produktions-Build; `image`: baut das Backend-Image und startet es mit den Grenzen der Free-Instanz
 2. `deploy-backend`: startet über die Render-API einen Deploy genau dieses Commits, wartet, bis er live ist, und prüft danach `/actuator/health`
 3. `deploy-frontend`: Produktions-Build und `netlify deploy --prod`
 
@@ -45,24 +45,37 @@ gh secret set NETLIFY_AUTH_TOKEN
 
 ---
 
-## Wachhalten (Keep-alive)
+## Einschlafen und Kaltstart
 
-Der Workflow `.github/workflows/keep-alive.yml` ruft alle 5 Minuten `/actuator/health` auf. So bleibt das Backend wach, und Besucher müssen nicht auf den Neustart warten.
+Das Backend wird nicht künstlich wach gehalten: Es gibt keinen Ping und keinen geplanten Aufruf. Dass die Instanz ohne Anfragen einschläft, gehört zum kostenlosen Plan von Render; ein dauerhaft laufender Dienst braucht dort einen bezahlten Plan (ab „Starter“ schläft die Instanz nicht mehr ein).
 
-Damit die Datenbank dabei nicht mit wach bleibt, gilt im Profil `cloud`:
+Der erste Aufruf nach einer Pause ist deshalb ein Kaltstart. Das Frontend ruft beim Öffnen sofort `/actuator/health` auf und weckt das Backend damit so früh wie möglich. Dauert die Antwort länger als 4 Sekunden, zeigt es den Hinweis „Der Server wird gerade gestartet“, bis das Backend antwortet.
 
-- `management.health.db.enabled=false` – der Health-Check fragt die Datenbank nicht ab. Auch Render ruft ihn laufend auf.
+Solange das Backend läuft, soll die Datenbank trotzdem einschlafen können. Dafür gilt im Profil `cloud`:
+
+- `management.health.db.enabled=false` – der Health-Check fragt die Datenbank nicht ab. Render ruft ihn laufend auf.
 - Der Verbindungspool hält keine Verbindung dauerhaft offen (`minimum-idle=0`, `idle-timeout` 2 Minuten) und schickt keine Keepalive-Abfragen (`keepalive-time=0`).
 
-Der erste Aufruf nach einer Pause baut deshalb eine neue Datenbankverbindung auf und dauert etwa eine Sekunde länger.
+Der erste Aufruf nach einer Pause baut deshalb eine neue Datenbankverbindung auf und dauert etwa eine Sekunde länger. Ob die Datenbank wirklich einschläft, zeigt die Neon-Konsole unter Monitoring (Compute-Zeiten).
+
+### Schneller Start (AOT-Cache)
+
+Auf der Free-Instanz steht der JVM nur ein Zehntel eines CPU-Kerns zur Verfügung. Wie lange ein Kaltstart dauert, hängt deshalb fast nur davon ab, wie viel Rechenzeit der Start kostet. Mit dem früheren Image (ein einzelnes Archiv, Standardeinstellungen der JVM) dauerte ein Kaltstart 3,5 bis 5 Minuten, gemessen vom 29. November bis 2. Dezember 2026.
+
+Das Dockerfile senkt die Rechenzeit so:
+
+- Das Archiv wird in `app.jar` und `lib/` zerlegt (`java -Djarmode=tools … extract`).
+- Beim Bau des Images startet die Anwendung einmal zur Probe, und die JVM legt dabei einen AOT-Cache an (`app.aot`, Java 25). Darin stehen die geladenen und verknüpften Klassen, die sonst bei jedem Start neu gelesen und geprüft würden. Der Probelauf nutzt das Profil `aot-training` und braucht keine Datenbank.
+- Die JVM startet mit rund 128 MB Heap statt 8 MB (`InitialRAMPercentage=25`) und nur mit dem schnellen JIT-Compiler (`TieredStopAtLevel=1`).
+
+Lokal gemessen mit denselben Grenzen (512 MB, eine CPU, ohne Datenbank): Der Start bis zum Health-Check kostet 6,5 bis 7 Sekunden Rechenzeit statt rund 49 Sekunden. Wie lange der Start mit 0,1 CPU wirklich dauert, misst der CI-Job `image` bei jedem Lauf und schreibt es in die Zusammenfassung des Laufs.
 
 Zu beachten:
 
-- GitHub startet geplante Workflows oft verspätet und lässt bei hoher Last einzelne Läufe aus. Das Backend kann also gelegentlich trotzdem einschlafen. Zuverlässiger ist ein externer Dienst (z. B. UptimeRobot), der dieselbe Adresse alle 5 Minuten aufruft.
-- In öffentlichen Repositorys schaltet GitHub geplante Workflows nach 60 Tagen ohne Aktivität im Repository ab. Dann unter Actions → Keep-alive wieder einschalten.
-- Ob die Datenbank wirklich einschläft, zeigt die Neon-Konsole unter Monitoring (Compute-Zeiten).
-
-Das Frontend ruft beim Öffnen sofort `/actuator/health` auf. Dauert die Antwort länger als 4 Sekunden, zeigt es den Hinweis „Der Server wird gerade gestartet“, bis das Backend antwortet.
+- Der Cache passt nur zu der JVM-Konfiguration, mit der er angelegt wurde. Die Optionen stehen deshalb in `JAVA_TOOL_OPTIONS` im Dockerfile und gelten für Probelauf und Betrieb. Wer die Variable in Render überschreibt, muss alle Optionen von dort übernehmen.
+- Passt der Cache nicht in den Heap, startet die JVM nicht (`Unable to use AOT cache`). Das passiert mit dem Standardwert von 8 MB Anfangs-Heap bei 512 MB RAM; nötig sind etwa 16 MB, `InitialRAMPercentage=25` ergibt rund 128 MB. Der CI-Job `image` startet das Image mit 512 MB im strengen Modus (`-XX:AOTMode=on`) und schlägt fehl, wenn der Cache nicht verwendet wird.
+- `TieredStopAtLevel=1` verzichtet auf den optimierenden Compiler. Das spart beim Start und in den ersten Anfragen Rechenzeit und Speicher, kostet aber Spitzenleistung. Auf einer Instanz mit mehr CPU kann die Option entfallen.
+- Beans, die beim Start auf die Datenbank zugreifen, lassen den Probelauf und damit den Bau des Images scheitern. Solche Zugriffe gehören in einen `ApplicationRunner` oder einen Listener für `ApplicationReadyEvent`; beide laufen im Probelauf nicht.
 
 ---
 
@@ -106,7 +119,7 @@ Render baut das Image aus `order-management/Dockerfile`. Auto-Deploy ist ausgesc
 
 `JWT_SECRET` muss gesetzt sein. Ohne ihn erzeugt das Backend bei jedem Start einen zufälligen Schlüssel, und alle Anmeldungen werden nach einem Neustart ungültig.
 
-Das Dockerfile begrenzt den Heap auf 60 % des Speichers (rund 300 MB der 512 MB) und startet die JVM mit `-XX:+UseCompactObjectHeaders`.
+Das Dockerfile begrenzt den Heap auf 60 % des Speichers (rund 300 MB der 512 MB). Die übrigen JVM-Optionen beschreibt der Abschnitt [Schneller Start](#schneller-start-aot-cache).
 
 ### Demo-Daten
 
@@ -151,7 +164,7 @@ netlify deploy --prod --dir=dist/order-management-frontend/browser --site 61edab
 
 ## Checkliste für ein Release
 
-1. CI auf dem Pull Request grün (Backend-Tests, Frontend-Build und -Tests)
+1. CI auf dem Pull Request grün (Backend-Tests, Frontend-Build und -Tests, Bau und Start des Backend-Images)
 2. Pull Request per Merge-Commit nach `main` mergen – der Deploy startet automatisch
 3. In GitHub → Actions prüfen, dass `deploy-backend` und `deploy-frontend` grün sind
 4. Anmeldung mit einem Demo-Zugang testen, z. B. `MREUTER` / `demo1234`
