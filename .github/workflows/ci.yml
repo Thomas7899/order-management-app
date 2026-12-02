@@ -50,9 +50,31 @@ jobs:
         working-directory: order-management-frontend
         run: npx ng test --watch=false --browsers=ChromeHeadless
 
-  # Deploy nur von main und nur, wenn Backend- und Frontend-Prüfungen grün sind
+  # Baut das Backend-Image so, wie Render es baut, und startet es mit den Grenzen der Free-Instanz
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image bauen
+        run: docker build --progress=plain -t order-backend order-management
+
+      # -XX:AOTMode=on: Die JVM bricht ab, wenn sie den AOT-Cache nicht verwenden kann (im Betrieb würde ein
+      # zu kleiner Heap denselben Abbruch auslösen). Die Anwendung startet ohne Datenbank (Profil "aot-training")
+      # und beendet sich, sobald der Kontext steht. Die gemessene Zeit entspricht dem Java-Anteil eines Kaltstarts.
+      - name: Start mit AOT-Cache (512 MB, 0,1 CPU)
+        timeout-minutes: 10
+        run: |
+          start=$(date +%s)
+          docker run --rm --memory=512m --cpus=0.1 \
+            -e SPRING_PROFILES_ACTIVE=cloud,aot-training \
+            -e JDK_JAVA_OPTIONS="-XX:AOTMode=on -Dspring.context.exit=onRefresh" \
+            order-backend
+          echo "Start des Backends mit 0,1 CPU und 512 MB: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Deploy nur von main und nur, wenn Backend-, Frontend- und Image-Prüfungen grün sind
   deploy-backend:
-    needs: [ backend, frontend ]
+    needs: [ backend, frontend, image ]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
