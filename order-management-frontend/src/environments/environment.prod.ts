@@ -2,7 +2,7 @@
 // Environment configuration for different deployment stages
 export const environment = {
   production: true,
-  apiUrl: 'https://thomas-order-backend.onrender.com',
+  apiUrl: 'https://thomas-order-backend.vercel.app',
   appName: 'Order Management System',
   version: '1.0.0',
   features: {

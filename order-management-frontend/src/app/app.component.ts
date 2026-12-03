@@ -11,7 +11,7 @@ import { BackendStatusService } from './core/backend-status.service';
     @if (backend.starting()) {
       <div class="backend-starting" role="status">
         <ui5-message-strip design="Information" hide-close-button>
-          Der Server wird gerade gestartet. Nach einer längeren Pause dauert das ein bis zwei Minuten.
+          Der Server wird gerade gestartet. Nach einer Pause dauert das etwa 10 bis 20 Sekunden.
         </ui5-message-strip>
       </div>
     }

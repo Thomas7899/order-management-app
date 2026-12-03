@@ -1,5 +1,6 @@
-# Backend-Image für Render (Free-Instanz mit 512 MB RAM und 0,1 CPU)
-# Mit so wenig CPU entscheidet die Rechenzeit beim Start darüber, wie lange ein Besucher nach einer Pause wartet.
+# Backend-Image für Vercel (Container im Hobby-Plan, laut Vercel 2 GB RAM und 1 vCPU)
+# Der Container fährt nach 5 Minuten ohne Anfrage herunter und startet beim nächsten Aufruf neu. Die Rechenzeit
+# beim Start entscheidet, wie lange ein Besucher dann wartet, und sie zählt auf das CPU-Kontingent des Plans.
 # Deshalb wird das Archiv entpackt und beim Bau ein AOT-Cache der JVM angelegt (siehe docs/DEPLOYMENT.md).
 
 # ===== Build =====
@@ -28,10 +29,10 @@ RUN useradd --system --uid 10001 app
 # mit der er angelegt wurde, deshalb stehen die Optionen an einer Stelle.
 # - UseSerialGC: wählt die JVM mit einer CPU ohnehin; fest eingestellt, damit der Trainingslauf denselben nutzt
 # - TieredStopAtLevel=1: nur der schnelle JIT-Compiler. Der optimierende braucht beim Start und in den ersten
-#   Anfragen viel Rechenzeit und Speicher; auf einer Instanz mit mehr CPU kann die Option entfallen
-# - InitialRAMPercentage=25: rund 128 MB Heap von Beginn an. Mit dem Standard (8 MB bei 512 MB RAM)
-#   passt der AOT-Cache nicht in den Heap, und die JVM startet ohne ihn
-# - MaxRAMPercentage=60: höchstens rund 300 MB Heap, der Rest bleibt für Metaspace und Threads
+#   Anfragen viel Rechenzeit; ein Container lebt hier oft nur wenige Minuten, sodass sich das nicht auszahlt
+# - InitialRAMPercentage=25: ein Viertel des Speichers als Heap von Beginn an. Ist der Anfangs-Heap zu klein
+#   (unter etwa 16 MB), passt der AOT-Cache nicht hinein, und die JVM kann ihn nicht verwenden
+# - MaxRAMPercentage=60: höchstens 60 % des Speichers als Heap, der Rest bleibt für Metaspace und Threads
 # - UseCompactObjectHeaders: kompakte Objekt-Header sparen zusätzlich Heap
 ENV JAVA_TOOL_OPTIONS="-XX:+UseCompactObjectHeaders -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:InitialRAMPercentage=25 -XX:MaxRAMPercentage=60 -Xss512k -XX:+ExitOnOutOfMemoryError"
 
@@ -48,6 +49,6 @@ RUN java -Xmx256m -XX:AOTCacheOutput=app.aot -Xlog:aot=error \
 
 USER app
 
-# Render setzt PORT; das Profil "cloud" übernimmt ihn als server.port
+# PORT ist im Vercel-Projekt auf 8080 gesetzt; das Profil "cloud" übernimmt ihn als server.port
 EXPOSE 8080
 ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-jar", "app.jar"]

@@ -12,8 +12,8 @@ export const MAX_RETRIES = 60;
 export const HEALTH_URL = `${environment.apiUrl}/actuator/health`;
 
 /**
- * Weckt das Backend beim Öffnen der Anwendung. Die kostenlose Render-Instanz schläft ohne Anfragen ein
- * und braucht für den Neustart ein bis zwei Minuten; währenddessen zeigt die Anwendung einen Hinweis.
+ * Weckt das Backend beim Öffnen der Anwendung. Der Container bei Vercel fährt nach 5 Minuten ohne Anfragen
+ * herunter und braucht für den Neustart rund 10 Sekunden; währenddessen zeigt die Anwendung einen Hinweis.
  */
 @Injectable({ providedIn: 'root' })
 export class BackendStatusService {

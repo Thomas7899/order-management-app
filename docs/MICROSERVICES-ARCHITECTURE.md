@@ -5,8 +5,8 @@ This project uses a **modern, decoupled architecture** with separate deployments
 
 ## 🎯 Deployed Services
 
-### 🚀 Backend API (Spring Boot + Render)
-- **URL**: `https://thomas-order-backend.onrender.com`
+### 🚀 Backend API (Spring Boot + Vercel)
+- **URL**: `https://thomas-order-backend.vercel.app`
 - **Technology**: Spring Boot 3.5.6, PostgreSQL, Advanced SQL
 - **Features**: RESTful API, Database Analytics, Performance Optimization
 
@@ -66,7 +66,7 @@ Backend allows requests from:
 
 ### Environment-specific API URLs:
 - **Development**: `http://localhost:8080/api`
-- **Production**: `https://thomas-order-backend.onrender.com/api`
+- **Production**: `https://thomas-order-backend.vercel.app/api`
 
 ---
 
@@ -107,7 +107,7 @@ This architecture demonstrates:
 
 ### 💼 **Job Market Relevance:**
 - **Full-Stack Expertise**: End-to-end application development
-- **Cloud Native**: Render (Docker), Neon (PostgreSQL), Netlify
+- **Cloud Native**: Vercel (Docker), Neon (PostgreSQL), Netlify
 - **Database Proficiency**: Advanced SQL, performance tuning
 - **Modern Frontend**: Angular 18, TypeScript, responsive design
 
