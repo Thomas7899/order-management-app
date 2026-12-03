@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64">
+  <g fill="#F2511B">
+    <!-- Kopf des Warenanhängers – die Öse ist das „O“ -->
+    <path fill-rule="evenodd" d="M14 0h20l14 14v10H0V14ZM24 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4.75a3.25 3.25 0 1 1 0 6.5 3.25 3.25 0 0 1 0-6.5Z"/>
+    <!-- Abschnitt darunter – das „M“ -->
+    <path d="M0 28h12.5L24 48l11.5-20H48v36H38V44L26.5 64h-5L10 44v20H0Z"/>
+  </g>
+</svg>

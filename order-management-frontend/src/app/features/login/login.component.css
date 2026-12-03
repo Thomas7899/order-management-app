@@ -29,16 +29,9 @@
 }
 
 .logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.75rem;
-  background: var(--sapBrandColor, #0070f2);
-  color: var(--sapContent_ContrastTextColor, #fff);
-  font-family: var(--sapFontBoldFamily, var(--sapFontFamily));
-  font-weight: bold;
+  flex: none;
+  width: auto;
+  height: 3rem;
 }
 
 .form {

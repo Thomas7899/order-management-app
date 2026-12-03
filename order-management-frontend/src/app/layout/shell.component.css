@@ -16,21 +16,6 @@ ui5-shellbar-branding {
   cursor: pointer;
 }
 
-.logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.5rem;
-  background: var(--sapBrandColor, #0070f2);
-  color: var(--sapContent_ContrastTextColor, #fff);
-  font-family: var(--sapFontBoldFamily, var(--sapFontFamily));
-  font-weight: bold;
-  font-size: 0.8rem;
-  letter-spacing: 0.02em;
-}
-
 .message-popover {
   max-width: 28rem;
 }

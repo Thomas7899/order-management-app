@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Bildmarke aus logo.svg, auf quadratischer Fläche zentriert -->
+  <g fill="#F2511B" transform="translate(8)">
+    <path fill-rule="evenodd" d="M14 0h20l14 14v10H0V14ZM24 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4.75a3.25 3.25 0 1 1 0 6.5 3.25 3.25 0 0 1 0-6.5Z"/>
+    <path d="M0 28h12.5L24 48l11.5-20H48v36H38V44L26.5 64h-5L10 44v20H0Z"/>
+  </g>
+</svg>
