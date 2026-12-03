@@ -4,11 +4,11 @@ on:
   pull_request:
   push:
     branches: [ main ]
-  # Manuell erneut deployen: Actions → CI → Run workflow (Branch main)
+  # Frontend manuell erneut deployen: Actions → CI → Run workflow (Branch main)
   workflow_dispatch:
 
 env:
-  BACKEND_URL: https://thomas-order-backend.onrender.com
+  BACKEND_URL: https://thomas-order-backend.vercel.app
   NETLIFY_SITE_ID: 61edabe6-b160-4b89-b337-f51983aa9d94
 
 jobs:
@@ -50,47 +50,36 @@ jobs:
         working-directory: order-management-frontend
         run: npx ng test --watch=false --browsers=ChromeHeadless
 
-  # Deploy nur von main und nur, wenn Backend- und Frontend-Prüfungen grün sind
-  deploy-backend:
-    needs: [ backend, frontend ]
+  # Baut das Backend-Image aus demselben Dockerfile wie Vercel und startet es mit den Grenzen des Containers dort
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image bauen
+        run: docker build --progress=plain -t order-backend order-management
+
+      # -XX:AOTMode=on: Die JVM bricht ab, wenn sie den AOT-Cache nicht verwenden kann (im Betrieb würde ein
+      # zu kleiner Heap denselben Abbruch auslösen). Die Anwendung startet ohne Datenbank (Profil "aot-training")
+      # und beendet sich, sobald der Kontext steht. Die gemessene Zeit entspricht dem Java-Anteil eines Kaltstarts.
+      - name: Start mit AOT-Cache (2 GB, 1 CPU)
+        timeout-minutes: 10
+        run: |
+          start=$(date +%s)
+          docker run --rm --memory=2g --cpus=1 \
+            -e SPRING_PROFILES_ACTIVE=cloud,aot-training \
+            -e JDK_JAVA_OPTIONS="-XX:AOTMode=on -Dspring.context.exit=onRefresh" \
+            order-backend
+          echo "Start des Backends mit 1 CPU und 2 GB: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Das Backend deployt Vercel selbst: Das Projekt dort ist mit diesem Repository verbunden und baut jeden
+  # Commit auf main aus order-management/ (siehe order-management/vercel.json), unabhängig von diesem Workflow.
+  # Dieser Job stellt nur sicher, dass das Backend antwortet, bevor das Frontend veröffentlicht wird.
+  backend-live:
+    needs: [ backend, frontend, image ]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-backend
-      cancel-in-progress: false
-    environment:
-      name: production
-      url: ${{ env.BACKEND_URL }}
     steps:
-      # Render baut das Image aus order-management/Dockerfile; Auto-Deploy ist dort ausgeschaltet
-      - name: Deploy auf Render
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
-        run: |
-          test -n "$RENDER_API_KEY" || { echo "::error::Secret RENDER_API_KEY fehlt"; exit 1; }
-          test -n "$RENDER_SERVICE_ID" || { echo "::error::Variable RENDER_SERVICE_ID fehlt"; exit 1; }
-          api="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
-
-          deploy_id=$(curl -fsS -X POST "$api" \
-            -H "Authorization: Bearer $RENDER_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d "{\"commitId\": \"$GITHUB_SHA\"}" | jq -r '.id')
-          test -n "$deploy_id" && test "$deploy_id" != "null" || { echo "::error::Render hat keinen Deploy angelegt"; exit 1; }
-          echo "Render-Deploy $deploy_id für ${GITHUB_SHA::7} gestartet"
-
-          # Image-Build und Start dauern auf dem Free-Plan einige Minuten
-          for i in $(seq 1 120); do
-            status=$(curl -fsS "$api/$deploy_id" -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
-            case "$status" in
-              live) echo "Deploy ist live"; exit 0 ;;
-              build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
-                echo "::error::Render-Deploy endete mit Status $status"; exit 1 ;;
-            esac
-            sleep 15
-          done
-          echo "::error::Render-Deploy ist nach 30 Minuten nicht live"; exit 1
-
       - name: Health-Check
         run: |
           for i in $(seq 1 30); do
@@ -99,10 +88,11 @@ jobs:
             fi
             sleep 10
           done
-          echo "::error::Backend antwortet nach dem Deploy nicht"; exit 1
+          echo "::error::Backend antwortet nicht"; exit 1
 
+  # Frontend-Deploy nur von main und nur, wenn Backend-, Frontend- und Image-Prüfungen grün sind
   deploy-frontend:
-    needs: deploy-backend
+    needs: backend-live
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-frontend

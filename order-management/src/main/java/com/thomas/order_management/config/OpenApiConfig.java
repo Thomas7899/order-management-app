@@ -63,7 +63,7 @@ public class OpenApiConfig {
                                 .url("http://localhost:8080")
                                 .description("Local Development Server"),
                         new Server()
-                                .url("https://thomas-order-backend.onrender.com")
+                                .url("https://thomas-order-backend.vercel.app")
                                 .description("Production Server")))
                 .tags(List.of(
                         new Tag().name("Orders").description("Bestellungsverwaltung - CRUD-Operationen für Bestellungen"),

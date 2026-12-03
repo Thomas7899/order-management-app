@@ -21,10 +21,10 @@
 | | URL |
 |---|---|
 | **Frontend** | https://order-management-front.netlify.app |
-| **Backend / API** | https://thomas-order-backend.onrender.com |
-| **API-Dokumentation** | https://thomas-order-backend.onrender.com/swagger-ui.html |
+| **Backend / API** | https://thomas-order-backend.vercel.app |
+| **API-Dokumentation** | https://thomas-order-backend.vercel.app/swagger-ui.html |
 
-Das Backend läuft auf einer kostenlosen Render-Instanz, die ohne Anfragen nach 15 Minuten einschläft. Ein geplanter Workflow hält sie wach. Startet sie doch einmal neu (nach einem Deploy oder wenn der Ping ausbleibt), braucht der erste Aufruf ein bis zwei Minuten; die Anwendung zeigt solange einen Hinweis.
+Das Backend läuft als Container bei Vercel im kostenlosen Plan und fährt nach 5 Minuten ohne Anfragen herunter. Der erste Aufruf nach einer Pause startet es neu und braucht deshalb etwa 10 bis 20 Sekunden; die Anwendung zeigt solange einen Hinweis.
 
 Die Demo-Daten entstehen durch die Simulation eines kompletten Geschäftsjahres über die echten Fachservices: rund 500 Kundenaufträge mit Lieferungen, Warenausgängen, Fakturen, Zahlungseingängen, Stornos, Kreditsperren und Nachschub.
 
@@ -115,7 +115,7 @@ Die Demo-Bewertungen stammen aus einem eingecheckten Textbaukasten mit warengrup
 | Datenbank | PostgreSQL 16 mit pgvector |
 | Frontend | Angular 22 (Standalone, Signals), UI5 Web Components 2 (Fiori Horizon), ECharts |
 | Tests | JUnit 5, Spring Boot Test (Backend); Karma/Jasmine (Frontend) |
-| Betrieb | Render (Backend), Neon (PostgreSQL), Netlify (Frontend), GitHub Actions (CI und Deploy) |
+| Betrieb | Vercel (Backend als Container), Neon (PostgreSQL), Netlify (Frontend), GitHub Actions (CI und Deploy) |
 
 ---
 
@@ -220,7 +220,7 @@ Die CI (`.github/workflows/ci.yml`) führt beide Testläufe und den Produktions-
 
 ## 📦 Deployment
 
-Jeder Merge auf `main` wird nach grünen Tests automatisch deployt: Backend auf Render, Frontend auf Netlify. Details und der Weg von Hand in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Jeder Merge auf `main` wird automatisch deployt: das Backend von Vercel über die GitHub-Anbindung, das Frontend nach grünen Tests auf Netlify. Details und der Weg von Hand in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
