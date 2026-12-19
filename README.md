@@ -114,7 +114,7 @@ Die Demo-Bewertungen stammen aus einem eingecheckten Textbaukasten mit warengrup
 | KI | Spring AI 2.0 mit OpenAI-Java-SDK (Chat: `gpt-4o-mini`, Embeddings mit 1536 Dimensionen), pgvector |
 | Datenbank | PostgreSQL 16 mit pgvector |
 | Frontend | Angular 22 (Standalone, Signals), UI5 Web Components 2 (Fiori Horizon), ECharts |
-| Tests | JUnit 5, Spring Boot Test (Backend); Karma/Jasmine (Frontend) |
+| Tests | JUnit 5, Spring Boot Test (Backend); Vitest (Frontend) |
 | Betrieb | Vercel (Backend als Container), Neon (PostgreSQL), Netlify (Frontend), GitHub Actions (CI und Deploy) |
 
 ---
@@ -211,7 +211,7 @@ Auftragseingang ──► Kundenauftrag (TA) ──► Auslieferung (LF) ──�
 
 ```bash
 cd order-management && ./mvnw test                                            # Backend
-cd order-management-frontend && npx ng test --watch=false --browsers=ChromeHeadless   # Frontend
+cd order-management-frontend && npx ng test --watch=false                     # Frontend
 ```
 
 Die CI (`.github/workflows/ci.yml`) führt beide Testläufe und den Produktions-Build bei jedem Pull Request und Push auf `main` aus.

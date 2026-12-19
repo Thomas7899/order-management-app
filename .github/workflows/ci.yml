@@ -48,7 +48,7 @@ jobs:
 
       - name: Tests
         working-directory: order-management-frontend
-        run: npx ng test --watch=false --browsers=ChromeHeadless
+        run: npx ng test --watch=false
 
   # Baut das Backend-Image aus demselben Dockerfile wie Vercel und startet es mit den Grenzen des Containers dort
   image:

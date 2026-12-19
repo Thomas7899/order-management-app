@@ -36,7 +36,7 @@ describe('AuthService', () => {
     auth.login('MREUTER', 'demo1234').subscribe();
     http.expectOne(`${API_URL}/auth/login`).flush(response(['SALES']));
 
-    expect(auth.isLoggedIn()).toBeTrue();
+    expect(auth.isLoggedIn()).toBe(true);
     expect(auth.token()).toBe('jwt');
     expect(JSON.parse(localStorage.getItem('om.session')!).token).toBe('jwt');
   });
@@ -45,18 +45,18 @@ describe('AuthService', () => {
     const auth = setup();
     auth.login('MREUTER', 'demo1234').subscribe();
     http.expectOne(`${API_URL}/auth/login`).flush(response(['SALES']));
-    expect(auth.hasAnyRole('SALES')).toBeTrue();
-    expect(auth.hasAnyRole('BILLING', 'WAREHOUSE')).toBeFalse();
+    expect(auth.hasAnyRole('SALES')).toBe(true);
+    expect(auth.hasAnyRole('BILLING', 'WAREHOUSE')).toBe(false);
 
     auth.login('ADMIN', 'demo1234').subscribe();
     http.expectOne(`${API_URL}/auth/login`).flush(response(['ADMIN']));
-    expect(auth.hasAnyRole('BILLING')).toBeTrue();
+    expect(auth.hasAnyRole('BILLING')).toBe(true);
   });
 
   it('übernimmt eine abgelaufene Sitzung nicht', () => {
     const expired = response(['SALES'], -1000);
     localStorage.setItem('om.session', JSON.stringify({ token: expired.token, expiresAt: expired.expiresAt, user: expired.user }));
-    expect(setup().isLoggedIn()).toBeFalse();
+    expect(setup().isLoggedIn()).toBe(false);
   });
 
   it('entfernt die Sitzung beim Abmelden', () => {
@@ -64,7 +64,7 @@ describe('AuthService', () => {
     auth.login('MREUTER', 'demo1234').subscribe();
     http.expectOne(`${API_URL}/auth/login`).flush(response(['SALES']));
     auth.logout();
-    expect(auth.isLoggedIn()).toBeFalse();
+    expect(auth.isLoggedIn()).toBe(false);
     expect(localStorage.getItem('om.session')).toBeNull();
   });
 });

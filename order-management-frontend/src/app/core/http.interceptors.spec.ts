@@ -10,13 +10,12 @@ import { MessageService } from './message.service';
 describe('HTTP-Interceptors', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
-  let messages: jasmine.SpyObj<MessageService>;
-  let auth: jasmine.SpyObj<AuthService>;
+  let messages: { error: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
+  let auth: { token: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    messages = jasmine.createSpyObj<MessageService>('MessageService', ['error', 'info']);
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['token', 'logout']);
-    auth.token.and.returnValue('jwt');
+    messages = { error: vi.fn(), info: vi.fn() };
+    auth = { token: vi.fn().mockReturnValue('jwt'), logout: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
@@ -37,7 +36,7 @@ describe('HTTP-Interceptors', () => {
     http.get('https://example.org/data').subscribe();
 
     expect(backend.expectOne(`${API_URL}/orders`).request.headers.get('Authorization')).toBe('Bearer jwt');
-    expect(backend.expectOne('https://example.org/data').request.headers.has('Authorization')).toBeFalse();
+    expect(backend.expectOne('https://example.org/data').request.headers.has('Authorization')).toBe(false);
   });
 
   it('zeigt Fachfehler mit Nachrichtennummer an', () => {

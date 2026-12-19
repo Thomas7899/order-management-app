@@ -13,7 +13,7 @@ npx ng serve            # http://localhost:4200, erwartet das Backend auf http:/
 
 ```bash
 npx ng build                                        # Produktions-Build nach dist/order-management-frontend/browser
-npx ng test --watch=false --browsers=ChromeHeadless # Unit-Tests (Karma/Jasmine)
+npx ng test --watch=false                           # Unit-Tests (Vitest)
 ```
 
 ## Aufbau
