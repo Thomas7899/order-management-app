@@ -1,4 +1,4 @@
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import {
@@ -10,59 +10,63 @@ describe('BackendStatusService', () => {
   let backend: BackendStatusService;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     backend = TestBed.inject(BackendStatusService);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
 
-  it('zeigt keinen Hinweis, wenn das Backend sofort antwortet', fakeAsync(() => {
+  it('zeigt keinen Hinweis, wenn das Backend sofort antwortet', () => {
     backend.wake();
     http.expectOne(HEALTH_URL).flush({ status: 'UP' });
-    tick(STARTING_HINT_AFTER_MS);
+    vi.advanceTimersByTime(STARTING_HINT_AFTER_MS);
 
-    expect(backend.ready()).toBeTrue();
-    expect(backend.starting()).toBeFalse();
-  }));
+    expect(backend.ready()).toBe(true);
+    expect(backend.starting()).toBe(false);
+  });
 
-  it('meldet den Start, wenn die Antwort auf sich warten lässt', fakeAsync(() => {
+  it('meldet den Start, wenn die Antwort auf sich warten lässt', () => {
     backend.wake();
     const request = http.expectOne(HEALTH_URL);
-    tick(STARTING_HINT_AFTER_MS);
-    expect(backend.starting()).toBeTrue();
-    expect(backend.ready()).toBeFalse();
+    vi.advanceTimersByTime(STARTING_HINT_AFTER_MS);
+    expect(backend.starting()).toBe(true);
+    expect(backend.ready()).toBe(false);
 
     request.flush({ status: 'UP' });
-    expect(backend.starting()).toBeFalse();
-    expect(backend.ready()).toBeTrue();
-  }));
+    expect(backend.starting()).toBe(false);
+    expect(backend.ready()).toBe(true);
+  });
 
-  it('versucht es nach Fehlern und fremden Antworten erneut', fakeAsync(() => {
+  it('versucht es nach Fehlern und fremden Antworten erneut', () => {
     backend.wake();
     http.expectOne(HEALTH_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });
-    tick(RETRY_EVERY_MS);
-    expect(backend.starting()).toBeTrue();
+    vi.advanceTimersByTime(RETRY_EVERY_MS);
+    expect(backend.starting()).toBe(true);
 
     // Zwischenseite des Hosters statt der Antwort der Anwendung
     http.expectOne(HEALTH_URL).flush({ message: 'Service wird gestartet' });
-    tick(RETRY_EVERY_MS);
-    expect(backend.ready()).toBeFalse();
+    vi.advanceTimersByTime(RETRY_EVERY_MS);
+    expect(backend.ready()).toBe(false);
 
     http.expectOne(HEALTH_URL).flush({ status: 'UP' });
-    expect(backend.ready()).toBeTrue();
-    expect(backend.starting()).toBeFalse();
-  }));
+    expect(backend.ready()).toBe(true);
+    expect(backend.starting()).toBe(false);
+  });
 
-  it('gibt nach der Höchstzahl an Versuchen auf', fakeAsync(() => {
+  it('gibt nach der Höchstzahl an Versuchen auf', () => {
     backend.wake();
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       http.expectOne(HEALTH_URL).error(new ProgressEvent('error'));
-      tick(RETRY_EVERY_MS);
+      vi.advanceTimersByTime(RETRY_EVERY_MS);
     }
-    expect(backend.starting()).toBeFalse();
-    expect(backend.ready()).toBeFalse();
-  }));
+    expect(backend.starting()).toBe(false);
+    expect(backend.ready()).toBe(false);
+  });
 
   it('ruft das Backend nur einmal auf', () => {
     backend.wake();
